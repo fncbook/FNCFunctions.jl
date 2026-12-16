@@ -51,22 +51,22 @@ Perform the Arnoldi iteration for `A` starting with vector `u`, out
 to the Krylov subspace of degree `m`. Returns the orthonormal basis
 (`m`+1 columns) and the upper Hessenberg `H` of size `m`+1 by `m`.
 """
-function arnoldi(A, u, m)
+@views function arnoldi(A, u, m)
     n = length(u)
     Q = zeros(n, m+1)
     H = zeros(m+1, m)
-    Q[:, 1] = u / norm(u)
+    Q[:, 1] .= normalize(u)    # make it a unit vector
     for j in 1:m
         # Find the new direction that extends the Krylov subspace.
         v = A * Q[:, j]
         # Remove the projections onto the previous vectors.
         for i in 1:j
             H[i, j] = dot(Q[:, i], v)
-            v -= H[i, j] * Q[:, i]
+            @. v -= H[i, j] * Q[:, i]
         end
         # Normalize and store the new basis vector.
         H[j+1, j] = norm(v)
-        Q[:, j+1] = v / H[j+1, j]
+        @. Q[:, j+1] = v / H[j+1, j]
     end
     return Q, H
 end
@@ -80,10 +80,10 @@ Do `m` iterations of GMRES for the linear system `A`*x=`b`. Returns
 the final solution estimate x and a vector with the history of
 residual norms. (This function is for demo only, not practical use.)
 """
-function gmres(A, b, m)
+@views function gmres(A, b, m)
     n = length(b)
     Q = zeros(n, m+1)
-    Q[:, 1] = b / norm(b)
+    Q[:, 1] .= normalize(b)
     H = zeros(m+1, m)
 
     # Initial solution is zero.
@@ -95,10 +95,10 @@ function gmres(A, b, m)
         v = A * Q[:, j]
         for i in 1:j
             H[i, j] = dot(Q[:, i], v)
-            v -= H[i, j] * Q[:, i]
+            @. v -= H[i, j] * Q[:, i]
         end
         H[j+1, j] = norm(v)
-        Q[:, j+1] = v / H[j+1, j]
+        @. Q[:, j+1] = v / H[j+1, j]
 
         # Solve the minimum residual problem.
         r = [norm(b); zeros(j)]
